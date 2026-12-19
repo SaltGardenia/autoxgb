@@ -141,8 +141,14 @@ class RetrainingWorkflow:
             if performance_monitor and performance_monitor.is_degraded():
                 alerts = performance_monitor.get_degradation_alerts()
                 if not alerts.empty:
-                    avg_change = alerts["change_pct"].abs().mean()
-                    reasons.append(f"Performance degradation detected (avg: {avg_change:.2f}%)")
+                    changes = pd.to_numeric(alerts["change_pct"], errors="coerce").dropna()
+                    if changes.empty:
+                        reasons.append(
+                            "Performance degradation detected (change_pct: zero baseline)"
+                        )
+                    else:
+                        avg_change = changes.abs().mean()
+                        reasons.append(f"Performance degradation detected (avg: {avg_change:.2f}%)")
 
         # Check schedule-based trigger
         if self.retraining_strategy in ["schedule", "combined"]:

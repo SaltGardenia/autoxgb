@@ -1,9 +1,21 @@
 """Validate retraining settings before the workflow checks its triggers."""
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from autoxgb.mlops import RetrainingWorkflow
+
+
+class _DegradedMonitor:
+    def __init__(self, change_pcts):
+        self.alerts = pd.DataFrame({"change_pct": change_pcts})
+
+    def is_degraded(self) -> bool:
+        return True
+
+    def get_degradation_alerts(self):
+        return self.alerts
 
 
 def test_default_retraining_workflow():
@@ -58,3 +70,25 @@ def test_supported_strategies_accept_boundary_values(strategy):
         min_retraining_interval_hours=0,
     )
     assert workflow.retraining_strategy == strategy
+
+
+def test_zero_baseline_alerts_do_not_break_performance_trigger():
+    workflow = RetrainingWorkflow("credit", retraining_strategy="performance")
+
+    should_retrain, reason = workflow.should_retrain(
+        performance_monitor=_DegradedMonitor([None, None])
+    )
+
+    assert should_retrain is True
+    assert "zero baseline" in reason
+
+
+def test_performance_trigger_averages_only_numeric_change_pcts():
+    workflow = RetrainingWorkflow("credit", retraining_strategy="performance")
+
+    should_retrain, reason = workflow.should_retrain(
+        performance_monitor=_DegradedMonitor([None, 10.0, -20.0])
+    )
+
+    assert should_retrain is True
+    assert "avg: 15.00%" in reason
