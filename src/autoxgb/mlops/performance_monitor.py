@@ -8,6 +8,8 @@ This module tracks model performance over time and detects degradation:
 """
 
 from datetime import datetime
+from math import isfinite
+from numbers import Real
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
@@ -22,6 +24,14 @@ from sklearn.metrics import (
     r2_score,
     recall_score,
 )
+
+# Metrics where a lower value means better performance.
+LOWER_IS_BETTER_METRICS = frozenset({"mae", "mse", "rmse", "mape"})
+
+
+def _is_finite_number(value: Any) -> bool:
+    """Return True for real, finite metric values."""
+    return isinstance(value, Real) and not isinstance(value, bool) and isfinite(value)
 
 
 class PerformanceMonitor:
@@ -164,7 +174,14 @@ class PerformanceMonitor:
         return metrics
 
     def _check_degradation(self, current_metrics: Dict[str, Any]) -> List[Dict[str, Any]]:
-        """Check if performance has degraded compared to baseline."""
+        """Check if performance has degraded compared to baseline.
+
+        The comparison is scaled by ``abs(baseline_value)`` so a negative
+        baseline does not flip the verdict; ``r2`` is allowed to be negative.
+        When the baseline is exactly zero there is no meaningful percentage
+        change, so ``change`` and ``change_pct`` are ``None`` and any move in
+        the worse direction counts as degraded.
+        """
         degraded = []
 
         for metric_name, baseline_value in self.baseline_metrics.items():
@@ -173,16 +190,22 @@ class PerformanceMonitor:
 
             current_value = current_metrics[metric_name]
 
-            # Determine if metric should increase or decrease
-            # For regression: MAE, MSE, RMSE, MAPE should decrease
-            # For classification: accuracy, precision, recall, f1 should increase
-            if metric_name in ["mae", "mse", "rmse", "mape"]:
-                # Lower is better
-                relative_change = (current_value - baseline_value) / baseline_value
-                is_degraded = relative_change > self.degradation_threshold
+            # Metric helpers put an "error" string in the record on failure.
+            if not _is_finite_number(current_value) or not _is_finite_number(baseline_value):
+                continue
+
+            lower_is_better = metric_name in LOWER_IS_BETTER_METRICS
+
+            if baseline_value == 0:
+                is_degraded = current_value > 0 if lower_is_better else current_value < 0
+                relative_change = None
             else:
-                # Higher is better
-                relative_change = (baseline_value - current_value) / baseline_value
+                # For lower-is-better metrics a positive change means worse;
+                # for higher-is-better metrics a negative change means worse.
+                if lower_is_better:
+                    relative_change = (current_value - baseline_value) / abs(baseline_value)
+                else:
+                    relative_change = (baseline_value - current_value) / abs(baseline_value)
                 is_degraded = relative_change > self.degradation_threshold
 
             if is_degraded:
@@ -192,7 +215,7 @@ class PerformanceMonitor:
                         "baseline": baseline_value,
                         "current": current_value,
                         "change": relative_change,
-                        "change_pct": relative_change * 100,
+                        "change_pct": None if relative_change is None else relative_change * 100,
                     }
                 )
 
@@ -341,7 +364,11 @@ class PerformanceMonitor:
                     sections.append(f"- **{degraded['metric']}**")
                     sections.append(f"  - Baseline: {degraded['baseline']:.4f}")
                     sections.append(f"  - Current: {degraded['current']:.4f}")
-                    sections.append(f"  - Change: {degraded['change_pct']:.2f}%")
+                    change_pct = degraded["change_pct"]
+                    if change_pct is None:
+                        sections.append("  - Change: n/a (zero baseline)")
+                    else:
+                        sections.append(f"  - Change: {change_pct:.2f}%")
                 sections.append("")
 
         # Trends

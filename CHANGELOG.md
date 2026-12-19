@@ -155,6 +155,9 @@ package and the command stay `autoxgb`.
   origin, and `AUTOXGB_ALLOWED_HOSTS` to change the Host check. A wildcard origin is refused.
 
 ### Fixed
+- `PerformanceMonitor._check_degradation` scales the change by `abs(baseline)`, so a
+  negative `r2` baseline no longer flips the verdict and a zero baseline no longer raises
+  `ZeroDivisionError`; non-numeric metric entries are skipped (#204).
 - `RetrainingWorkflow` now rejects unknown strategies, negative or non-finite
   thresholds and invalid intervals at construction. A misspelt strategy no
   longer silently disables retraining (#200).

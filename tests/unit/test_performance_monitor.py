@@ -1,0 +1,96 @@
+"""Unit tests for PerformanceMonitor."""
+
+import numpy as np
+import pytest
+
+from autoxgb.mlops.performance_monitor import PerformanceMonitor
+
+
+def _monitor(baseline_metrics):
+    return PerformanceMonitor("regression", baseline_metrics=baseline_metrics)
+
+
+def test_zero_baseline_does_not_divide_by_zero_and_flags_worse_values():
+    monitor = _monitor({"mae": 0.0, "r2": 0.0})
+
+    degraded = monitor._check_degradation({"mae": 1.0, "r2": -0.5})
+    by_metric = {entry["metric"]: entry for entry in degraded}
+
+    assert set(by_metric) == {"mae", "r2"}
+    assert by_metric["mae"]["change"] is None
+    assert by_metric["mae"]["change_pct"] is None
+    assert by_metric["r2"]["change_pct"] is None
+
+
+def test_zero_baseline_does_not_flag_equal_or_better_values():
+    monitor = _monitor({"mae": 0.0, "r2": 0.0})
+
+    assert monitor._check_degradation({"mae": 0.0, "r2": 0.5}) == []
+
+
+def test_log_performance_with_zero_baseline_logs_the_batch():
+    monitor = _monitor({"mae": 0.0})
+
+    metrics = monitor.log_performance(
+        np.array([1.0, 2.0, 3.0]),
+        np.array([2.0, 3.0, 4.0]),
+    )
+
+    assert metrics["mae"] == 1.0
+    assert monitor.performance_history[-1]["is_degraded"] is True
+    assert "n/a (zero baseline)" in monitor.generate_report()
+
+
+def test_negative_r2_baseline_that_gets_worse_is_degraded():
+    monitor = _monitor({"r2": -0.2})
+
+    degraded = monitor._check_degradation({"r2": -0.5})
+
+    assert len(degraded) == 1
+    assert degraded[0]["metric"] == "r2"
+    assert degraded[0]["change"] == pytest.approx(1.5)
+    assert degraded[0]["change_pct"] == pytest.approx(150.0)
+
+
+def test_negative_r2_baseline_that_gets_better_is_not_degraded():
+    monitor = _monitor({"r2": -0.5})
+
+    assert monitor._check_degradation({"r2": -0.2}) == []
+
+
+def test_lower_is_better_metric_rising_is_degraded():
+    monitor = _monitor({"mae": 1.0})
+
+    degraded = monitor._check_degradation({"mae": 1.1})
+
+    assert len(degraded) == 1
+    assert degraded[0]["change_pct"] == pytest.approx(10.0)
+
+
+def test_higher_is_better_metric_falling_is_degraded():
+    monitor = _monitor({"accuracy": 0.9})
+
+    degraded = monitor._check_degradation({"accuracy": 0.8})
+
+    assert len(degraded) == 1
+    assert degraded[0]["change_pct"] == pytest.approx(100 * (0.1 / 0.9))
+
+
+def test_metrics_moving_in_the_better_direction_are_not_degraded():
+    monitor = _monitor({"mae": 1.0, "accuracy": 0.9})
+
+    assert monitor._check_degradation({"mae": 0.9, "accuracy": 0.95}) == []
+
+
+def test_non_numeric_and_missing_metrics_are_skipped():
+    monitor = _monitor({"accuracy": 0.9, "mae": 1.0})
+
+    degraded = monitor._check_degradation({"accuracy": "error", "mae": 1.2})
+
+    assert [entry["metric"] for entry in degraded] == ["mae"]
+
+    degraded_nan = monitor._check_degradation({"accuracy": np.nan, "mae": 1.2})
+    assert len(degraded_nan) == 1
+    assert degraded_nan[0]["metric"] == "mae"
+    assert degraded_nan[0]["change"] == pytest.approx(0.2)
+    assert degraded_nan[0]["change_pct"] == pytest.approx(20.0)
