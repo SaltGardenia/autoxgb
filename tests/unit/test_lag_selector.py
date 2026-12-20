@@ -66,6 +66,37 @@ class TestAutoLagSelector:
         with pytest.raises(ValueError, match="method must be one of"):
             AutoLagSelector(method="invalid")
 
+    @pytest.mark.parametrize(
+        "kwargs",
+        [
+            {"max_lags": 0},
+            {"max_lags": -3},
+            {"max_lags": True},
+            {"max_lags": 2.5},
+            {"min_lags": 0},
+            {"min_lags": -1},
+            {"min_lags": True},
+            {"min_lags": 2.5},
+            {"significance_level": 0},
+            {"significance_level": 1},
+            {"significance_level": 1.5},
+            {"significance_level": True},
+            {"seasonal_period": 0},
+            {"seasonal_period": -4},
+            {"seasonal_period": True},
+            {"seasonal_period": 2.5},
+        ],
+    )
+    def test_invalid_numeric_arguments(self, kwargs):
+        """Each numeric argument rejects values the selector cannot honour."""
+        with pytest.raises(ValueError, match=next(iter(kwargs))):
+            AutoLagSelector(**kwargs)
+
+    def test_accepts_numpy_integer_seasonal_period(self):
+        """numpy integers are integers, as TemporalForecaster.predict accepts."""
+        selector = AutoLagSelector(seasonal_period=np.int64(7))
+        assert selector.seasonal_period == 7
+
     def test_fit_simple_series(self, simple_series):
         """Test fitting on simple series."""
         selector = AutoLagSelector(max_lags=10)
