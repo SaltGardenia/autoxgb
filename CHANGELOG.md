@@ -159,6 +159,8 @@ package and the command stay `autoxgb`.
 ### Fixed
 - `AutoTemporalFeatures.transform` returns the caller's rows in their original
   order and index, even when the input is not sorted by time (#233).
+  `TemporalForecaster.fit` resets the index before fitting, so a duplicated one
+  cannot misalign its rows.
 - `AutoTemporalFeatures.transform` always creates the 7/14/30 EMA columns, so a
   short scoring batch has the same feature columns as training (#232).
 - `AutoLagSelector` interpolates interior gaps and trims missing values at the edges
