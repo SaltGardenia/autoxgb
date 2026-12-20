@@ -167,6 +167,7 @@ package and the command stay `autoxgb`.
   source-map-js). Code is reformatted for black 26's stable style.
 
 ### Fixed
+- PerformanceMonitor records ROC AUC and log loss when classification probabilities are supplied, and treats log loss as lower-is-better (#243).
 - AutoLagSelector rejects invalid max_lags, min_lags, significance_level and seasonal_period values; a negative seasonal_period no longer produces negative (future) lags (#276).
 - AutoLagSelector's no-significant-lag fallback respects max_lags instead of returning lags 2, 3 or the seasonal period above it (#277).
 - `TemporalForecaster.predict` raises `ValueError` when a model fitted with
