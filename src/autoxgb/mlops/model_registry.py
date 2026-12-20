@@ -15,6 +15,16 @@ from typing import Any, Dict, Optional, Union
 
 import pandas as pd
 
+# The stages a version may hold. `delete_version` treats "production" as live,
+# so a misspelled stage must never reach the metadata.
+STAGES = ("development", "staging", "production")
+
+
+def _validate_stage(stage: str) -> None:
+    """Refuse a stage the registry does not know, before any file or metadata change."""
+    if stage not in STAGES:
+        raise ValueError(f"Unknown stage {stage!r}; expected one of: {', '.join(STAGES)}")
+
 
 class ModelRegistry:
     """File-based model registry for tracking model versions.
@@ -95,7 +105,11 @@ class ModelRegistry:
 
         Returns:
             Version identifier
+
+        Raises:
+            ValueError: If `stage` is not one of `STAGES`
         """
+        _validate_stage(stage)
         model_path = Path(model_path)
 
         if not model_path.exists():
@@ -180,7 +194,11 @@ class ModelRegistry:
 
         Returns:
             True if successful, False otherwise
+
+        Raises:
+            ValueError: If `stage` is not one of `STAGES`
         """
+        _validate_stage(stage)
         # Find version
         version_record = None
         for v in self.metadata["versions"]:
