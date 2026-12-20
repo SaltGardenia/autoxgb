@@ -157,6 +157,8 @@ package and the command stay `autoxgb`.
   origin, and `AUTOXGB_ALLOWED_HOSTS` to change the Host check. A wildcard origin is refused.
 
 ### Fixed
+- Prediction drift reports the categorical or numerical method that actually ran,
+  rather than always `chi2` or `ks` when PSI or Wasserstein is configured (#207).
 - `HolidayCalendar.is_holiday` now checks holidays outside the calendar's
   initial year range (#213).
 - `WalkForwardValidator.validate` and `cross_val_score` now raise a `ValueError`

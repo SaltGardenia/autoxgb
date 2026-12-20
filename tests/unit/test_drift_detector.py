@@ -221,6 +221,45 @@ def test_prediction_drift_detection(sample_data):
     assert result["prediction_drift"]["drift_detected"]
 
 
+def test_prediction_drift_reports_psi_for_class_predictions(sample_data):
+    """The reported method is the categorical method that actually ran."""
+    rng = np.random.default_rng(7)
+    baseline_predictions = rng.choice([0, 1], 1000, p=[0.5, 0.5])
+    detector = DriftDetector(
+        baseline_data=sample_data,
+        baseline_predictions=baseline_predictions,
+        categorical_method="psi",
+    )
+
+    new_predictions = rng.choice([0, 1], 1000, p=[0.8, 0.2])
+    prediction = detector.detect_drift(new_data=sample_data, new_predictions=new_predictions)[
+        "prediction_drift"
+    ]
+
+    assert prediction["method"] == "psi"
+    assert prediction["p_value"] is None
+    assert prediction["statistic"] >= 0
+
+
+def test_prediction_drift_reports_wasserstein_for_continuous_predictions(sample_data):
+    """The reported method is the numerical method that actually ran."""
+    rng = np.random.default_rng(11)
+    baseline_predictions = rng.normal(size=1000)
+    detector = DriftDetector(
+        baseline_data=sample_data,
+        baseline_predictions=baseline_predictions,
+        numerical_method="wasserstein",
+    )
+
+    new_predictions = rng.normal(loc=1.0, size=1000)
+    prediction = detector.detect_drift(new_data=sample_data, new_predictions=new_predictions)[
+        "prediction_drift"
+    ]
+
+    assert prediction["method"] == "wasserstein"
+    assert prediction["statistic"] >= 0
+
+
 def test_drift_history(sample_data):
     """Test drift history tracking."""
     detector = DriftDetector(baseline_data=sample_data)
