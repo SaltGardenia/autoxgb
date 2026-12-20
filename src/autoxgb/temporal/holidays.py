@@ -333,6 +333,9 @@ class HolidayCalendar:
 
         Returns:
             List of holiday dates in range
+
+        Raises:
+            ValueError: If ``start_date`` is after ``end_date``.
         """
         if isinstance(start_date, str):
             start_date = pd.to_datetime(start_date).date()
@@ -343,6 +346,12 @@ class HolidayCalendar:
             end_date = pd.to_datetime(end_date).date()
         elif isinstance(end_date, (datetime, pd.Timestamp)):
             end_date = end_date.date() if hasattr(end_date, "date") else end_date
+
+        if start_date > end_date:
+            raise ValueError(
+                f"start_date {start_date} is after end_date {end_date}; "
+                "pass the two ends of the range in order."
+            )
 
         # Create a date range to ensure years are covered
         date_range = pd.date_range(start=start_date, end=end_date, freq="D")

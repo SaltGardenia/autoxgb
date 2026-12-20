@@ -250,6 +250,19 @@ class TestHolidayCalendar:
         # Should be sorted
         assert holidays == sorted(holidays)
 
+    def test_get_holidays_in_range_rejects_reversed_bounds(self):
+        """A start after the end is an error, not an empty list."""
+        calendar = HolidayCalendar(country="US", years=[2024])
+
+        with pytest.raises(ValueError, match=r"2024-12-31.*2024-01-01"):
+            calendar.get_holidays_in_range("2024-12-31", "2024-01-01")
+
+    def test_get_holidays_in_range_single_holiday_day(self):
+        """A one-day range on a holiday returns that holiday."""
+        calendar = HolidayCalendar(country="US", years=[2024])
+
+        assert calendar.get_holidays_in_range("2024-07-04", "2024-07-04") == [date(2024, 7, 4)]
+
     def test_get_supported_countries(self):
         """Test getting supported countries."""
         countries = HolidayCalendar.get_supported_countries()
