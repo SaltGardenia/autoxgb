@@ -219,10 +219,11 @@ class AutoTemporalFeatures:
             df[f"{self.target_col}_rolling_min_{window}"] = rolling.min()
             df[f"{self.target_col}_rolling_max_{window}"] = rolling.max()
 
-        # 3. Exponential moving averages of past values
+        # 3. Exponential moving averages of past values. The span is only a
+        # smoothing constant, so every span is defined even for a short batch;
+        # dropping some would give a scoring batch different columns.
         for span in [7, 14, 30]:
-            if span <= len(df):
-                df[f"{self.target_col}_ema_{span}"] = past.ewm(span=span, adjust=False).mean()
+            df[f"{self.target_col}_ema_{span}"] = past.ewm(span=span, adjust=False).mean()
 
         # 4. Seasonal decomposition is NOT used as a feature: STL is two-sided
         # (each component depends on later observations) and

@@ -166,6 +166,18 @@ class TestAutoTemporalFeatures:
         assert f"{fe.target_col}_ema_14" in df_transformed.columns
         assert f"{fe.target_col}_ema_30" in df_transformed.columns
 
+    def test_short_batch_has_the_training_feature_columns(self, simple_timeseries):
+        """A short scoring batch keeps every EMA column created during training."""
+        fe = AutoTemporalFeatures(timestamp_col="date", target_col="sales")
+        fe.fit(simple_timeseries)
+
+        full = fe.transform(simple_timeseries)
+        short = fe.transform(simple_timeseries.tail(10))
+
+        assert set(short.columns) == set(full.columns)
+        assert set(fe.get_feature_names()) == set(full.columns) - set(simple_timeseries.columns)
+        assert short[f"{fe.target_col}_ema_30"].notna().any()
+
     def test_transform_creates_calendar_features(self, simple_timeseries):
         """Test transform creates calendar features."""
         fe = AutoTemporalFeatures(timestamp_col="date", target_col="sales")

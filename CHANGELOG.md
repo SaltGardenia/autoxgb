@@ -157,6 +157,8 @@ package and the command stay `autoxgb`.
   origin, and `AUTOXGB_ALLOWED_HOSTS` to change the Host check. A wildcard origin is refused.
 
 ### Fixed
+- `AutoTemporalFeatures.transform` always creates the 7/14/30 EMA columns, so a
+  short scoring batch has the same feature columns as training (#232).
 - `AutoLagSelector` interpolates interior gaps and trims missing values at the edges
   before computing ACF/PACF, so missing observations no longer shift the seasonal
   correlation (#224).
