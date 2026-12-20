@@ -157,6 +157,8 @@ package and the command stay `autoxgb`.
   origin, and `AUTOXGB_ALLOWED_HOSTS` to change the Host check. A wildcard origin is refused.
 
 ### Fixed
+- `PerformanceMonitor` marks a batch whose metrics fail to compute as degraded and
+  records the error in its alerts, instead of reporting it as healthy (#240).
 - `AutoTemporalFeatures.transform` returns the caller's rows in their original
   order and index, even when the input is not sorted by time (#233).
   `TemporalForecaster.fit` resets the index before fitting, so a duplicated one
