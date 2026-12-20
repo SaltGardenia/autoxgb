@@ -157,6 +157,9 @@ package and the command stay `autoxgb`.
   origin, and `AUTOXGB_ALLOWED_HOSTS` to change the Host check. A wildcard origin is refused.
 
 ### Fixed
+- `AutoLagSelector` interpolates interior gaps and trims missing values at the edges
+  before computing ACF/PACF, so missing observations no longer shift the seasonal
+  correlation (#224).
 - Prediction drift reports the categorical or numerical method that actually ran,
   rather than always `chi2` or `ks` when PSI or Wasserstein is configured (#207).
 - `HolidayCalendar.is_holiday` now checks holidays outside the calendar's

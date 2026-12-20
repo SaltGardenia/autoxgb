@@ -280,3 +280,27 @@ class TestAutoLagSelector:
         selector.fit(simple_series)
 
         assert len(selector.selected_lags_) == len(set(selector.selected_lags_))
+
+    def test_missing_values_keep_the_seasonal_correlation(self):
+        """Interpolating gaps keeps the lag-7 ACF instead of shifting it away."""
+        rng = np.random.default_rng(0)
+        t = np.arange(400)
+        values = np.sin(2 * np.pi * t / 7) + 0.1 * rng.normal(size=400)
+        complete = AutoLagSelector(max_lags=10, method="acf").fit(pd.Series(values))
+        gapped_values = values.copy()
+        gapped_values[::5] = np.nan
+        gapped = AutoLagSelector(max_lags=10, method="acf").fit(pd.Series(gapped_values))
+
+        def lag_seven(selector):
+            acf_values = selector.acf_values_
+            return acf_values[0][7] if isinstance(acf_values, tuple) else acf_values[7]
+
+        assert lag_seven(complete) > 0.8
+        assert lag_seven(gapped) > 0.8
+
+    def test_all_missing_series_falls_back(self):
+        """An all-NaN series still selects the default lag without raising."""
+        selector = AutoLagSelector(max_lags=10).fit(pd.Series([np.nan] * 50))
+
+        assert selector.is_fitted_
+        assert selector.selected_lags_ == [1]

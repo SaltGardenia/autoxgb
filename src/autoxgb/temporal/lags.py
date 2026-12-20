@@ -65,8 +65,10 @@ class AutoLagSelector:
         if isinstance(data, pd.Series):
             data = cast(np.ndarray, data.values)
 
-        # Remove NaN values
-        data = data[~np.isnan(data)]
+        # Dropping interior gaps would shorten the periods measured by ACF and PACF.
+        if np.isnan(data).any():
+            filled = pd.Series(data).interpolate(limit_area="inside").dropna()
+            data = cast(np.ndarray, filled.to_numpy())
 
         # Adjust max_lags for short series
         # PACF needs at least nlags + 1 points, so use len(data) // 2 for safety
