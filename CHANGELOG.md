@@ -157,6 +157,9 @@ package and the command stay `autoxgb`.
   origin, and `AUTOXGB_ALLOWED_HOSTS` to change the Host check. A wildcard origin is refused.
 
 ### Fixed
+- `DriftDetector` validates `categorical_method`, `numerical_method` and
+  `significance_level` when it is created, so a misspelt method or an
+  out-of-range threshold fails before the first batch (#245).
 - `ModelRegistry.register_model` and `promote_model` now reject unsupported stage
   names before registry metadata or model files are changed (#228).
 - Temporal forecast metrics, including `calculate_all`, raise `ValueError` when
